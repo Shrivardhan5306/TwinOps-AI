@@ -1,0 +1,32 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: twinops-postgres
+    environment:
+      POSTGRES_DB: twinops_db
+      POSTGRES_USER: twinops_user
+      POSTGRES_PASSWORD: twinops_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5
+    container_name: twinops-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/twinops_password
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
