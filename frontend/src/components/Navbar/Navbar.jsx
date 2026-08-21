@@ -1,15 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { RefreshCw, Server, ShieldCheck, Database, Search, Bell, User } from "lucide-react";
+import { RefreshCw, Server, ShieldCheck, Search, Bell, User, Sparkles, Zap } from "lucide-react";
 import { apiService } from "../../services/api";
 import "./Navbar.css";
 
 const Navbar = ({ selectedAccountId, onSelectAccount, onRefreshAll, onOpenSearch }) => {
   const [accounts, setAccounts] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [demoMode, setDemoMode] = useState(true);
 
   useEffect(() => {
     fetchAccounts();
+    checkHealthMode();
   }, []);
+
+  const checkHealthMode = async () => {
+    try {
+      const health = await apiService.getHealth();
+      if (health && typeof health.demo_mode === "boolean") {
+        setDemoMode(health.demo_mode);
+      }
+    } catch (err) {
+      console.warn("Could not fetch health mode:", err);
+    }
+  };
 
   const fetchAccounts = async () => {
     try {
@@ -63,11 +76,18 @@ const Navbar = ({ selectedAccountId, onSelectAccount, onRefreshAll, onOpenSearch
       </div>
 
       <div className="navbar-right">
-        {/* Live Status Indicator */}
-        <div className="system-pill green live-pulse">
-          <span className="live-pulse-dot"></span>
-          <span>SYSTEM OPERATIONAL</span>
-        </div>
+        {/* Phase 10 Demo Mode vs Live Real Mode Badge */}
+        {demoMode ? (
+          <div className="system-pill orange hidden-mobile" title="Operating in Demo Mode with simulated resources">
+            <Sparkles size={14} />
+            <span>Demo Environment — Simulated</span>
+          </div>
+        ) : (
+          <div className="system-pill green live-pulse hidden-mobile" title="Connected to real AWS/Azure cloud infrastructure">
+            <Zap size={14} />
+            <span>Live Real Mode — Connected</span>
+          </div>
+        )}
 
         <div className="system-pill purple hidden-mobile">
           <ShieldCheck size={14} />

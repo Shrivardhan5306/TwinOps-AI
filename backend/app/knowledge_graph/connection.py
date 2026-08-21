@@ -1,11 +1,11 @@
-from neo4j import GraphDatabase, exceptions
+from neo4j import GraphDatabase
 from app.core.config import settings
 from app.core.logging import logger
 
 try:
     driver = GraphDatabase.driver(
         settings.NEO4J_URI,
-        auth=(settings.NEO4J_USER, settings.NEO4J_PASSWORD)
+        auth=(settings.active_neo4j_user, settings.NEO4J_PASSWORD)
     )
 except Exception as e:
     logger.warning(f"Failed to create Neo4j driver: {str(e)}")

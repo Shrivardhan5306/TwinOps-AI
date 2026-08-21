@@ -26,14 +26,15 @@ class AWSConnector(CloudConnector):
             mock=mock
         )
 
+        has_explicit_creds = bool(aws_access_key_id and aws_secret_access_key)
         self.aws_access_key_id = aws_access_key_id or settings.AWS_ACCESS_KEY_ID
         self.aws_secret_access_key = aws_secret_access_key or settings.AWS_SECRET_ACCESS_KEY
         self.aws_session_token = aws_session_token or settings.AWS_SESSION_TOKEN
 
         self._session = None
-        self._is_mock_active = mock
+        should_attempt_real = not mock and (has_explicit_creds or (not settings.DEMO_MODE and settings.is_aws_configured))
 
-        if not self.mock and self.aws_access_key_id and self.aws_secret_access_key:
+        if should_attempt_real and self.aws_access_key_id and self.aws_secret_access_key:
             try:
                 self._session = boto3.Session(
                     aws_access_key_id=self.aws_access_key_id,
@@ -41,6 +42,7 @@ class AWSConnector(CloudConnector):
                     aws_session_token=self.aws_session_token,
                     region_name=self.region
                 )
+                self._is_mock_active = False
             except Exception as e:
                 logger.warning(f"Failed to create AWS session for account {self.cloud_account_id}: {str(e)}. Falling back to mock mode.")
                 self._is_mock_active = True

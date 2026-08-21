@@ -32,21 +32,23 @@ class AzureConnector(CloudConnector):
             mock=mock
         )
 
+        has_explicit_creds = bool(tenant_id and client_id and client_secret and subscription_id)
         self.tenant_id = tenant_id or settings.AZURE_TENANT_ID
         self.client_id = client_id or settings.AZURE_CLIENT_ID
         self.client_secret = client_secret or settings.AZURE_CLIENT_SECRET
         self.subscription_id = subscription_id or settings.AZURE_SUBSCRIPTION_ID
 
         self._credential = None
-        self._is_mock_active = mock
+        should_attempt_real = not mock and (has_explicit_creds or (not settings.DEMO_MODE and settings.is_azure_configured))
 
-        if not self.mock and all([self.tenant_id, self.client_id, self.client_secret, self.subscription_id]):
+        if should_attempt_real and all([self.tenant_id, self.client_id, self.client_secret, self.subscription_id]):
             try:
                 self._credential = ClientSecretCredential(
                     tenant_id=self.tenant_id,
                     client_id=self.client_id,
                     client_secret=self.client_secret
                 )
+                self._is_mock_active = False
             except Exception as e:
                 logger.warning(f"Failed to create Azure credentials for account {self.cloud_account_id}: {str(e)}. Falling back to mock mode.")
                 self._is_mock_active = True
@@ -60,7 +62,6 @@ class AzureConnector(CloudConnector):
 
         try:
             resource_client = ResourceManagementClient(self._credential, self.subscription_id)
-            # Simple ping to list resource groups (verifies subscription access)
             next(iter(resource_client.resource_groups.list()), None)
             logger.info(f"Successfully authenticated Azure subscription {self.subscription_id} for account {self.cloud_account_id}")
             return True

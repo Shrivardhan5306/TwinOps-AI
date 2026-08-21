@@ -3,10 +3,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # Application Settings
+    # Application & Environment Settings
     APP_NAME: str = "TwinOps AI"
     ENVIRONMENT: str = "development"
+    APP_ENV: Optional[str] = None
     DEBUG: bool = True
+    DEMO_MODE: bool = True
 
     # Server Settings
     API_HOST: str = "127.0.0.1"
@@ -23,6 +25,7 @@ class Settings(BaseSettings):
     # Neo4j Settings
     NEO4J_URI: str = "bolt://localhost:7687"
     NEO4J_USER: str = "neo4j"
+    NEO4J_USERNAME: Optional[str] = None
     NEO4J_PASSWORD: str = "twinops_password"
 
     # AWS Credentials
@@ -45,6 +48,30 @@ class Settings(BaseSettings):
 
     # Security & CORS Configuration
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8001,http://127.0.0.1:8001,http://localhost:8000,http://127.0.0.1:8000"
+
+    @property
+    def active_env(self) -> str:
+        return self.APP_ENV or self.ENVIRONMENT
+
+    @property
+    def active_neo4j_user(self) -> str:
+        return self.NEO4J_USERNAME or self.NEO4J_USER or "neo4j"
+
+    @property
+    def is_aws_configured(self) -> bool:
+        if not self.AWS_ACCESS_KEY_ID or not self.AWS_SECRET_ACCESS_KEY:
+            return False
+        if "your_" in self.AWS_ACCESS_KEY_ID.lower() or "your_" in self.AWS_SECRET_ACCESS_KEY.lower():
+            return False
+        return True
+
+    @property
+    def is_azure_configured(self) -> bool:
+        if not all([self.AZURE_TENANT_ID, self.AZURE_CLIENT_ID, self.AZURE_CLIENT_SECRET, self.AZURE_SUBSCRIPTION_ID]):
+            return False
+        if any("your_" in str(val).lower() for val in [self.AZURE_TENANT_ID, self.AZURE_CLIENT_ID, self.AZURE_CLIENT_SECRET, self.AZURE_SUBSCRIPTION_ID]):
+            return False
+        return True
 
     @property
     def cors_origins_list(self) -> List[str]:

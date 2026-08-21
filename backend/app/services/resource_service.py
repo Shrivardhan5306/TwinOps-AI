@@ -7,6 +7,7 @@ from app.models.resource import Resource
 from app.schemas.resource import DiscoverySummary
 from app.cloud_connectors.aws.connector import AWSConnector
 from app.cloud_connectors.azure.connector import AzureConnector
+from app.core.config import settings
 from app.core.logging import logger
 
 
@@ -14,7 +15,7 @@ class ResourceService:
     @staticmethod
     def get_connector(cloud_account: CloudAccount, mock_override: Optional[bool] = None):
         provider = cloud_account.provider.lower()
-        use_mock = mock_override if mock_override is not None else False
+        use_mock = mock_override if mock_override is not None else settings.DEMO_MODE
 
         if provider == "aws":
             return AWSConnector(
