@@ -1,7 +1,8 @@
 from app.database.connection import engine, Base
-
-# Import models so SQLAlchemy knows about them
 from app.models.cloud_account import CloudAccount
+from app.models.resource import Resource
+from app.models.digital_twin import DigitalTwin, DigitalTwinRelationship
+from app.models.decision import DecisionRecord
 
 
 def init_db():

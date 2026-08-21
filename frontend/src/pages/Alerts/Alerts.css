@@ -1,0 +1,34 @@
+.alerts-filter-bar {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.sev-btn {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sev-btn:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.sev-btn.active.all { border-color: var(--accent-blue); color: var(--accent-blue); }
+.sev-btn.active.critical { border-color: var(--accent-red); color: var(--accent-red); }
+.sev-btn.active.warning { border-color: var(--accent-amber); color: var(--accent-amber); }
+.sev-btn.active.info { border-color: var(--accent-blue); color: var(--accent-blue); }
+.sev-btn.active.resolved { border-color: var(--accent-green); color: var(--accent-green); }
+
+.alerts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 1.25rem;
+}

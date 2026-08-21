@@ -1,0 +1,131 @@
+.search-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(6, 10, 20, 0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8vh;
+  z-index: 200;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.search-modal-card {
+  width: 100%;
+  max-width: 620px;
+  background-color: var(--surface);
+  border: 1px solid var(--border-glow);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.search-input-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.search-modal-icon {
+  color: var(--accent-primary);
+}
+
+.search-input-box input {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  outline: none;
+  width: 100%;
+  font-family: var(--font-main);
+}
+
+.search-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+}
+
+.search-close-btn:hover {
+  color: var(--text-primary);
+}
+
+.search-results-section {
+  padding: 1rem 1.25rem;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.category-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.6rem;
+  display: block;
+}
+
+.search-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.search-result-item:hover {
+  background-color: var(--surface-hover);
+}
+
+.item-icon-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.search-item-main {
+  color: var(--text-primary);
+}
+
+.search-item-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.no-search-results {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding: 1rem 0;
+}
+
+.search-modal-footer {
+  padding: 0.75rem 1.25rem;
+  background-color: rgba(11, 17, 32, 0.8);
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+}
