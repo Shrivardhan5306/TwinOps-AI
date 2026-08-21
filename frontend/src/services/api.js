@@ -54,6 +54,16 @@ export const apiService = {
     return res.data;
   },
 
+  // Cloud Synchronization (Phase 9)
+  triggerSync: async (accountId, mockOverride = true) => {
+    const res = await api.post(`/api/v1/sync/account/${accountId}?mock_override=${mockOverride}`);
+    return res.data;
+  },
+  getSyncStatus: async (accountId) => {
+    const res = await api.get(`/api/v1/sync/status/${accountId}`);
+    return res.data;
+  },
+
   // Digital Twin (Phase 2)
   getDigitalTwins: async (params = {}) => {
     const res = await api.get("/api/v1/digital-twins", { params });

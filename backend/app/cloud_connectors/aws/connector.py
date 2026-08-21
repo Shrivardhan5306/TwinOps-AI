@@ -210,6 +210,58 @@ class AWSConnector(CloudConnector):
         except Exception as e:
             logger.error(f"Error discovering AWS Security Groups for account {self.cloud_account_id}: {str(e)}")
 
+        # 6. RDS DB Instances
+        try:
+            rds_client = self._session.client("rds", region_name=self.region)
+            instances = rds_client.describe_db_instances().get("DBInstances", [])
+            for db_inst in instances:
+                db_id = db_inst["DBInstanceIdentifier"]
+                resources.append({
+                    "resource_id": f"arn:aws:rds:{self.region}:{self.cloud_account_id}:db:{db_id}",
+                    "provider": "aws",
+                    "cloud_account_id": self.cloud_account_id,
+                    "resource_type": "rds_instance",
+                    "name": db_id,
+                    "region": self.region,
+                    "status": db_inst.get("DBInstanceStatus", "available"),
+                    "tags": {},
+                    "resource_metadata": {
+                        "engine": db_inst.get("Engine"),
+                        "db_class": db_inst.get("DBInstanceClass"),
+                        "allocated_storage": db_inst.get("AllocatedStorage"),
+                        "vpc_id": db_inst.get("DBSubnetGroup", {}).get("VpcId")
+                    },
+                    "is_mock": False,
+                    "discovered_at": datetime.now(timezone.utc)
+                })
+        except Exception as e:
+            logger.error(f"Error discovering AWS RDS DB Instances for account {self.cloud_account_id}: {str(e)}")
+
+        # 7. IAM Roles
+        try:
+            iam_client = self._session.client("iam")
+            roles = iam_client.list_roles().get("Roles", [])[:10]
+            for role in roles:
+                r_name = role["RoleName"]
+                resources.append({
+                    "resource_id": role["Arn"],
+                    "provider": "aws",
+                    "cloud_account_id": self.cloud_account_id,
+                    "resource_type": "iam_role",
+                    "name": r_name,
+                    "region": "global",
+                    "status": "active",
+                    "tags": {},
+                    "resource_metadata": {
+                        "role_id": role.get("RoleId"),
+                        "create_date": role.get("CreateDate").isoformat() if role.get("CreateDate") else None
+                    },
+                    "is_mock": False,
+                    "discovered_at": datetime.now(timezone.utc)
+                })
+        except Exception as e:
+            logger.error(f"Error discovering AWS IAM Roles for account {self.cloud_account_id}: {str(e)}")
+
         logger.info(f"AWS discovery completed: {len(resources)} resources found for account {self.cloud_account_id}")
         return resources
 
@@ -316,6 +368,40 @@ class AWSConnector(CloudConnector):
                 "status": "active",
                 "tags": {"Name": "mock-web-security-group"},
                 "resource_metadata": {"vpc_id": "vpc-mock-aws-01", "description": "Allow HTTP and SSH"},
+                "is_mock": True,
+                "discovered_at": now
+            },
+            {
+                "resource_id": "arn:aws:rds:us-east-1:123456789012:db:mock-postgres-db",
+                "provider": "aws",
+                "cloud_account_id": self.cloud_account_id,
+                "resource_type": "rds_instance",
+                "name": "mock-postgres-db",
+                "region": self.region,
+                "status": "available",
+                "tags": {"Environment": "production"},
+                "resource_metadata": {
+                    "engine": "postgres",
+                    "db_class": "db.t3.medium",
+                    "allocated_storage": 100,
+                    "vpc_id": "vpc-mock-aws-01"
+                },
+                "is_mock": True,
+                "discovered_at": now
+            },
+            {
+                "resource_id": "arn:aws:iam::123456789012:role/mock-twinops-operator-role",
+                "provider": "aws",
+                "cloud_account_id": self.cloud_account_id,
+                "resource_type": "iam_role",
+                "name": "mock-twinops-operator-role",
+                "region": "global",
+                "status": "active",
+                "tags": {"ManagedBy": "TwinOps"},
+                "resource_metadata": {
+                    "role_id": "AROA123456789MOCKROLE",
+                    "create_date": now.isoformat()
+                },
                 "is_mock": True,
                 "discovered_at": now
             }

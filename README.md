@@ -17,6 +17,7 @@ TwinOps AI is a state-of-the-art intelligent multi-cloud decision platform combi
 - **Phase 6 — Frontend & Dashboard Integration**: Production-ready React (Vite) Digital Twin Command Center featuring live health gauges, collapsible sidebar, command palette search (`⌘K`), animated metric counters, interactive graph visualizers, multi-agent AI panel, and toast notification system (COMPLETED).
 - **Phase 7 — System Integration, Observability & Reliability**: Centralized environment settings (`.env.example`), structured credential-redacted logging, health/liveness/readiness probes (`/health/live`, `/health/ready`), global FastAPI exception handling, and full regression validation (COMPLETED).
 - **Phase 8 — Production Readiness, Security, Deployment & Final System Hardening**: Containerization (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`), connection pooling (`pool_pre_ping`), environment-configurable CORS, non-sensitive credential redaction, complete system health verification on port 8001, and 93-test validation suite (COMPLETED).
+- **Phase 9 — Real-World Cloud Integration, Data Ingestion & Digital Twin Synchronization**: Real & mock AWS/Azure cloud resource discovery (EC2, S3, VPC, Subnets, SGs, RDS, IAM Roles / Azure VMs, Storage Accounts, VNets), idempotent PostgreSQL & Neo4j upserting, `CloudSyncService` orchestrator, Neo4j offline resilience, cloud synchronization control UI, and 98-test suite validation (COMPLETED).
 
 ---
 
@@ -81,12 +82,12 @@ LLM_API_KEY=your_openai_api_key_here
 OPENAI_API_KEY=your_openai_api_key_here
 LLM_MODEL=gpt-4o-mini
 
-# AWS Credentials (Optional - Mock mode active by default)
+# AWS Credentials (Optional - Mock mode active by default if omitted)
 AWS_ACCESS_KEY_ID=your_aws_access_key_here
 AWS_SECRET_ACCESS_KEY=your_aws_secret_key_here
 AWS_REGION=us-east-1
 
-# Azure Credentials (Optional - Mock mode active by default)
+# Azure Credentials (Optional - Mock mode active by default if omitted)
 AZURE_CLIENT_ID=your_azure_client_id_here
 AZURE_CLIENT_SECRET=your_azure_client_secret_here
 AZURE_TENANT_ID=your_azure_tenant_id_here
@@ -96,7 +97,7 @@ AZURE_SUBSCRIPTION_ID=your_azure_subscription_id_here
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8001,http://127.0.0.1:8001
 ```
 
-> **Security Note**: Never commit `.env` or production secrets to source control. `.gitignore` is configured to exclude all `.env` files.
+> **Security Note**: Never commit `.env` or production secrets to source control. `.gitignore` is configured to exclude all `.env` files. Real cloud credentials are optional for local demo/testing; mock connectors activate automatically when credentials are absent.
 
 ---
 
@@ -182,7 +183,7 @@ docker-compose up --build -d
 
 ## API Endpoints Summary
 
-### Cloud Accounts & Discovery (Phases 0–1)
+### Cloud Accounts & Discovery (Phases 0–1, 9)
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -190,6 +191,8 @@ docker-compose up --build -d
 | `POST` | `/cloud-accounts/` | Register new AWS/Azure cloud account |
 | `GET` | `/api/v1/resources` | List normalized discovered resources |
 | `POST` | `/api/v1/resources/discover/{account_id}` | Trigger multi-cloud resource discovery |
+| `POST` | `/api/v1/sync/account/{account_id}` | Trigger full end-to-end cloud sync (PostgreSQL + Neo4j + Digital Twin) |
+| `GET` | `/api/v1/sync/status/{account_id}` | Retrieve cloud synchronization status & last synced timestamp |
 
 ### Digital Twin & Knowledge Graph (Phases 2–3)
 
@@ -214,7 +217,7 @@ docker-compose up --build -d
 
 ## Running Automated Tests
 
-Run the full automated pytest suite (93 unit & integration tests covering Phases 0–8):
+Run the full automated pytest suite (98 unit & integration tests covering Phases 0–9):
 
 ```bash
 cd backend
@@ -229,6 +232,7 @@ cd backend
 2. **Database Resilience**: SQLAlchemy engine uses `pool_pre_ping=True` and connection pooling (`pool_size=10, max_overflow=20`) to handle transient database drops without crashing.
 3. **Log Privacy**: The backend `RedactingFormatter` automatically replaces passwords, secret keys, API tokens, and credentials with `[REDACTED]` in log output.
 4. **CORS Security**: CORS origins are restricted to configured values in `CORS_ORIGINS` (defaults to local dev ports `5173`, `3000`, `8001`, `8000`).
+5. **Idempotent Sync**: Running `CloudSyncService.sync_cloud_account` repeatedly updates existing records in PostgreSQL and Neo4j (`MERGE`) without producing duplicate resources or twins.
 
 ---
 
@@ -237,4 +241,4 @@ cd backend
 - **Member 1**: Multi-Cloud Infrastructure, Digital Twin, Knowledge Graph, & Multi-Agent Decision Layer (Phases 0–4)
 - **Member 2**: Multi-Cloud Decision Intelligence & Recommendation Engine (Phase 5)
 - **Member 3**: Adaptive Multi-Agent Negotiation Framework (AMNF)
-- **Member 4**: Production Hardening, System Observability, Containerization, & UI Integration (Phases 6–8)
+- **Member 4**: Production Hardening, System Observability, Containerization, Real Cloud Ingestion & Digital Twin Synchronization (Phases 6–9)
