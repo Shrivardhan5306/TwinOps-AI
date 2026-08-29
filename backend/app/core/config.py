@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     AZURE_CLIENT_SECRET: Optional[str] = None
     AZURE_SUBSCRIPTION_ID: Optional[str] = None
 
+    # GCP Credentials
+    GCP_PROJECT_ID: Optional[str] = None
+    GCP_CREDENTIALS_FILE: Optional[str] = None
+    GCP_REGION: str = "us-central1"
+
     # LLM Provider Configuration
     LLM_PROVIDER: str = "mock"
     LLM_API_KEY: Optional[str] = None
@@ -70,6 +75,14 @@ class Settings(BaseSettings):
         if not all([self.AZURE_TENANT_ID, self.AZURE_CLIENT_ID, self.AZURE_CLIENT_SECRET, self.AZURE_SUBSCRIPTION_ID]):
             return False
         if any("your_" in str(val).lower() for val in [self.AZURE_TENANT_ID, self.AZURE_CLIENT_ID, self.AZURE_CLIENT_SECRET, self.AZURE_SUBSCRIPTION_ID]):
+            return False
+        return True
+
+    @property
+    def is_gcp_configured(self) -> bool:
+        if not self.GCP_PROJECT_ID or not self.GCP_CREDENTIALS_FILE:
+            return False
+        if "your_" in self.GCP_PROJECT_ID.lower():
             return False
         return True
 

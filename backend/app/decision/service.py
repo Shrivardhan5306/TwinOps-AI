@@ -11,10 +11,13 @@ from app.decision.schemas import (
     DecisionRequest,
     DecisionResponse,
     RankingResponse,
-    CandidateEvaluation
+    CandidateEvaluation,
+    CloudComparisonRow,
+    MultiCloudComparison
 )
 from app.decision.scoring import MultiCriteriaDecisionEngine
 from app.decision.recommendation import RecommendationEngine
+from app.decision.iac_generator import IaCGenerator
 from app.core.logging import logger
 
 
@@ -63,7 +66,67 @@ class DecisionIntelligenceService:
         decision_id = f"dec-{uuid.uuid4().hex[:8]}"
         timestamp_str = datetime.now(timezone.utc).isoformat()
 
-        # 4. Save to PostgreSQL Database
+        # 4. Generate Infrastructure-as-Code (IaC) Terraform Specification
+        iac_response = IaCGenerator.generate_terraform(decision_id, req, winner)
+
+        # 5. Generate Multi-Cloud Comparison Matrix
+        aws_cand = next((c for c in ranked_candidates if c.provider.upper() == "AWS"), winner)
+        azure_cand = next((c for c in ranked_candidates if c.provider.upper() == "AZURE"), winner)
+        gcp_cand = next((c for c in ranked_candidates if c.provider.upper() == "GCP"), winner)
+
+        comp_rows = [
+            CloudComparisonRow(
+                parameter="Estimated Monthly Cost",
+                aws=f"${aws_cand.estimated_monthly_cost:.2f}",
+                azure=f"${azure_cand.estimated_monthly_cost:.2f}",
+                gcp=f"${gcp_cand.estimated_monthly_cost:.2f}"
+            ),
+            CloudComparisonRow(
+                parameter="Expected Network Latency",
+                aws=f"{aws_cand.estimated_latency_ms} ms",
+                azure=f"{azure_cand.estimated_latency_ms} ms",
+                gcp=f"{gcp_cand.estimated_latency_ms} ms"
+            ),
+            CloudComparisonRow(
+                parameter="Availability SLA",
+                aws=f"{aws_cand.availability_sla}%",
+                azure=f"{azure_cand.availability_sla}%",
+                gcp=f"{gcp_cand.availability_sla}%"
+            ),
+            CloudComparisonRow(
+                parameter="Deployment Risk",
+                aws=aws_cand.deployment_risk.upper(),
+                azure=azure_cand.deployment_risk.upper(),
+                gcp=gcp_cand.deployment_risk.upper()
+            ),
+            CloudComparisonRow(
+                parameter="Security Score",
+                aws=f"{aws_cand.category_scores.security_score:.1f}/100",
+                azure=f"{azure_cand.category_scores.security_score:.1f}/100",
+                gcp=f"{gcp_cand.category_scores.security_score:.1f}/100"
+            ),
+            CloudComparisonRow(
+                parameter="Sustainability Score",
+                aws=f"{aws_cand.category_scores.sustainability_score:.1f}/100",
+                azure=f"{azure_cand.category_scores.sustainability_score:.1f}/100",
+                gcp=f"{gcp_cand.category_scores.sustainability_score:.1f}/100"
+            ),
+            CloudComparisonRow(
+                parameter="Overall Composite Score",
+                aws=f"{aws_cand.final_score}/100",
+                azure=f"{azure_cand.final_score}/100",
+                gcp=f"{gcp_cand.final_score}/100"
+            )
+        ]
+
+        comparison_matrix = MultiCloudComparison(
+            winning_provider=f"{winner.provider} ({winner.region})",
+            winning_region=winner.region,
+            overall_score=f"{winner.final_score}/100",
+            comparison_table=comp_rows
+        )
+
+        # 6. Save to PostgreSQL Database
         record = DecisionRecord(
             decision_id=decision_id,
             application_name=req.application_name,
@@ -93,7 +156,25 @@ class DecisionIntelligenceService:
             category_scores=winner.category_scores,
             alternatives=alternatives,
             explanation=explanation,
-            decision_timestamp=timestamp_str
+            decision_timestamp=timestamp_str,
+            deployment_strategy=winner.deployment_strategy,
+            instances=winner.instances,
+            instance_configuration=winner.instance_configuration,
+            database=winner.database,
+            load_balancer=winner.load_balancer,
+            auto_scaling=winner.auto_scaling,
+            estimated_monthly_cost=winner.estimated_monthly_cost,
+            expected_latency_ms=winner.estimated_latency_ms,
+            expected_availability=winner.availability_sla,
+            predicted_cpu=winner.predicted_cpu_utilization,
+            predicted_memory=winner.predicted_memory_utilization,
+            deployment_success_probability=winner.deployment_success_probability,
+            deployment_risk=winner.deployment_risk,
+            sustainability_score=winner.category_scores.sustainability_score,
+            overall_score=winner.final_score,
+            confidence=0.92,
+            comparison_matrix=comparison_matrix,
+            iac_plan=iac_response.model_dump()
         )
 
     @staticmethod

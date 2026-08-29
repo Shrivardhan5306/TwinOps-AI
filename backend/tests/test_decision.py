@@ -164,8 +164,72 @@ def test_decision_service_with_db_and_twin(db_session, mock_aws_account, sample_
     assert response.recommended_provider in ("AWS", "Azure", "GCP")
     assert response.final_score > 0
     assert len(response.alternatives) > 0
+    assert response.comparison_matrix is not None
+    assert response.iac_plan is not None
 
     # Verify DB persistence
     db_rec = DecisionIntelligenceService.get_decision_by_id(db_session, response.decision_id)
     assert db_rec.application_name == sample_requirements.application_name
     assert db_rec.recommended_provider == response.recommended_provider
+
+
+# 13. Specification Inputs, Aliases & Currency Conversion Test
+def test_requirement_aliases_and_currency_conversion():
+    input_dict = {
+        "application_type": "Analytics Pipeline",
+        "cpu_cores": 8.0,
+        "ram_gb": 32.0,
+        "storage_gb": 500.0,
+        "traffic_rps": 100,
+        "monthly_budget": 50000.0,  # 50,000 INR
+        "database": "PostgreSQL",
+        "security_requirement": "critical"
+    }
+    req = DeploymentRequirements(**input_dict)
+    assert req.application_name == "Analytics Pipeline"
+    assert req.cpu_required == 8.0
+    assert req.memory_required == 32.0
+    assert req.storage_required == 500.0
+    assert req.expected_requests == 6000  # 100 rps * 60
+    assert abs(req.budget_limit - 588.24) < 1.0  # 50,000 / 85 ≈ 588.24 USD
+    assert req.database_type == "PostgreSQL"
+    assert req.security_level == "critical"
+
+
+# 14. Explainable AI Checklist Test
+def test_xai_checklist_format(sample_requirements):
+    engine = MultiCriteriaDecisionEngine()
+    rankings = engine.rank_candidates(sample_requirements)
+    report = RecommendationEngine.generate_explainable_report(sample_requirements, rankings)
+    assert len(report.why_won) > 0
+    assert any("✓" in item for item in report.why_won)
+
+
+# 15. Safe IaC Generator Test
+def test_iac_generator(sample_requirements):
+    from app.decision.iac_generator import IaCGenerator
+    engine = MultiCriteriaDecisionEngine()
+    rankings = engine.rank_candidates(sample_requirements)
+    iac = IaCGenerator.generate_terraform("dec-12345", sample_requirements, rankings[0])
+    assert iac.decision_id == "dec-12345"
+    assert "terraform" in iac.main_tf.lower()
+    assert "variable" in iac.variables_tf.lower()
+    assert iac.review_status == "REVIEWABLE_ONLY (NON_EXECUTABLE_SAFETY_MODE)"
+
+
+# 16. Digital Twin Simulation Interface Test
+def test_simulation_engine():
+    from app.decision.schemas import SimulationRequest
+    from app.digital_twin.simulation_interface import SimulationEngine
+    sim_req = SimulationRequest(
+        traffic_increase_pct=200.0,
+        current_instances=3,
+        current_cpu_utilization=68.0,
+        current_memory_utilization=62.0
+    )
+    res = SimulationEngine.run_traffic_simulation(sim_req)
+    assert res.before["instances"] == 3
+    assert res.after_scaling["instances"] > 3
+    assert res.prediction["risk_level"] in ("HIGH", "MEDIUM")
+    assert res.data_origin == "SIMULATED"
+

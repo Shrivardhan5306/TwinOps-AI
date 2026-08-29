@@ -111,3 +111,52 @@ def test_api_get_decision_history(client, db_session, mock_aws_account):
 def test_api_decision_invalid_id(client):
     response = client.get("/api/v1/decision/dec-invalid-999")
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_api_decision_subresources_and_iac(client):
+    req_payload = {
+        "application_type": "Realtime Stream",
+        "cpu_cores": 4.0,
+        "ram_gb": 16.0,
+        "storage_gb": 100.0,
+        "monthly_budget": 600.0
+    }
+    create_resp = client.post("/api/v1/decision/recommend", json=req_payload)
+    assert create_resp.status_code == status.HTTP_201_CREATED
+    data = create_resp.json()
+    decision_id = data["decision_id"]
+
+    # 1. GET /{id}/comparison
+    comp_resp = client.get(f"/api/v1/decision/{decision_id}/comparison")
+    assert comp_resp.status_code == status.HTTP_200_OK
+    assert "winning_provider" in comp_resp.json()
+
+    # 2. GET /{id}/deployment-plan
+    plan_resp = client.get(f"/api/v1/decision/{decision_id}/deployment-plan")
+    assert plan_resp.status_code == status.HTTP_200_OK
+    assert "flow" in plan_resp.json()
+
+    # 3. GET /{id}/explanation
+    exp_resp = client.get(f"/api/v1/decision/{decision_id}/explanation")
+    assert exp_resp.status_code == status.HTTP_200_OK
+    assert "explanation" in exp_resp.json()
+
+    # 4. GET /{id}/iac
+    iac_resp = client.get(f"/api/v1/decision/{decision_id}/iac")
+    assert iac_resp.status_code == status.HTTP_200_OK
+    assert iac_resp.json()["iac_format"] == "Terraform HCL"
+
+
+def test_api_digital_twin_simulation(client):
+    sim_payload = {
+        "traffic_increase_pct": 200.0,
+        "current_instances": 3,
+        "current_cpu_utilization": 68.0,
+        "current_memory_utilization": 62.0
+    }
+    resp = client.post("/api/v1/digital-twins/simulation", json=sim_payload)
+    assert resp.status_code == status.HTTP_200_OK
+    data = resp.json()
+    assert data["traffic_increase_pct"] == 200.0
+    assert data["data_origin"] == "SIMULATED"
+

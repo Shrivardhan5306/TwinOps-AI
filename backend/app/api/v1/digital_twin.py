@@ -150,3 +150,21 @@ def delete_digital_twin(
             detail=f"Digital Twin with ID {twin_id} not found"
         )
     return {"message": "Digital Twin deleted successfully"}
+
+
+@router.post(
+    "/simulation",
+    status_code=status.HTTP_200_OK
+)
+def run_simulation(
+    simulation_req: dict,
+    db: Session = Depends(get_db)
+):
+    """
+    Run Digital Twin scenario simulation (e.g. traffic surge +200%).
+    Updates digital-twin state with SIMULATED metadata without modifying physical infrastructure.
+    """
+    from app.decision.schemas import SimulationRequest
+    from app.digital_twin.simulation_interface import SimulationEngine
+    req = SimulationRequest(**simulation_req)
+    return SimulationEngine.run_traffic_simulation(req, db)

@@ -70,6 +70,21 @@ class MultiCriteriaDecisionEngine:
         )
         final_score = max(0.0, min(100.0, final_score))
 
+        # Compute predicted CPU/memory & instances based on requirements
+        inst_count = max(2, int((req.cpu_required / 2.0) + 1))
+        strategy = "Kubernetes" if req.cpu_required >= 4 or req.memory_required >= 8 else "Virtual Machines"
+        instance_spec = f"{int(req.cpu_required)} vCPU / {int(req.memory_required)} GB RAM"
+        db_type = req.database_type or "PostgreSQL"
+        db_spec = f"Managed {db_type}"
+        lb_spec = f"Enabled ({candidate.provider} Load Balancer)"
+        as_spec = f"Enabled (HPA Target 75% CPU, {inst_count}-{inst_count*3} pods)"
+
+        # Predict baseline utilization and success probability
+        pred_cpu = round(min(90.0, max(30.0, (req.expected_requests / 500.0) * 35.0 + 40.0)), 1)
+        pred_mem = round(min(90.0, max(35.0, (req.memory_required / 16.0) * 30.0 + 35.0)), 1)
+        succ_prob = round(max(70.0, min(99.0, final_score * 0.95 + 4.5)), 1)
+        risk_lvl = "low" if eval_result.risk_score >= 70 else ("medium" if eval_result.risk_score >= 45 else "high")
+
         return CandidateEvaluation(
             provider=candidate.provider,
             region=candidate.region,
@@ -80,7 +95,17 @@ class MultiCriteriaDecisionEngine:
             category_scores=eval_result.to_category_scores(),
             reasons=eval_result.reasons,
             risks=eval_result.risks,
-            trade_offs=eval_result.trade_offs
+            trade_offs=eval_result.trade_offs,
+            deployment_strategy=strategy,
+            instances=inst_count,
+            instance_configuration=instance_spec,
+            database=db_spec,
+            load_balancer=lb_spec,
+            auto_scaling=as_spec,
+            predicted_cpu_utilization=pred_cpu,
+            predicted_memory_utilization=pred_mem,
+            deployment_success_probability=succ_prob,
+            deployment_risk=risk_lvl
         )
 
     def rank_candidates(

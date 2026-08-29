@@ -7,6 +7,7 @@ from app.models.resource import Resource
 from app.schemas.resource import DiscoverySummary
 from app.cloud_connectors.aws.connector import AWSConnector
 from app.cloud_connectors.azure.connector import AzureConnector
+from app.cloud_connectors.gcp.connector import GCPConnector
 from app.core.config import settings
 from app.core.logging import logger
 
@@ -25,6 +26,12 @@ class ResourceService:
             )
         elif provider == "azure":
             return AzureConnector(
+                cloud_account_id=cloud_account.id,
+                region=cloud_account.region,
+                mock=use_mock
+            )
+        elif provider == "gcp":
+            return GCPConnector(
                 cloud_account_id=cloud_account.id,
                 region=cloud_account.region,
                 mock=use_mock

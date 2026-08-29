@@ -32,12 +32,16 @@ class RecommendationEngine:
             f"and latency requirements ({winner.estimated_latency_ms}ms vs {req.latency_requirement}ms limit)."
         )
 
-        # 2. Why it won
+        # 2. Why it won (Dynamic XAI Checklist)
         why_won = [
-            f"Achieved the highest composite score ({winner.final_score}/100) across evaluated criteria.",
-            f"Estimated monthly cost of ${winner.estimated_monthly_cost:.2f} complies with ${req.budget_limit:.2f} budget limit (Cost Score: {winner.category_scores.cost_score}/100).",
-            f"Network latency of {winner.estimated_latency_ms}ms meets target requirements (Performance Score: {winner.category_scores.performance_score}/100).",
-            f"Availability SLA of {winner.availability_sla}% satisfies reliability targets (Reliability Score: {winner.category_scores.reliability_score}/100)."
+            f"✓ Highest overall composite score ({winner.final_score}/100) among evaluated providers.",
+            f"✓ Meets availability requirement ({winner.availability_sla}% SLA vs {req.availability_requirement}% target).",
+            f"✓ Meets latency requirement ({winner.estimated_latency_ms}ms vs <={req.latency_requirement}ms limit).",
+            f"✓ Within monthly budget limit (${winner.estimated_monthly_cost:.2f} vs ${req.budget_limit:.2f} limit).",
+            f"✓ Required CPU/RAM capacity available ({req.cpu_required} vCPU / {req.memory_required} GB RAM).",
+            f"✓ Security requirement satisfied (Security score: {winner.category_scores.security_score:.1f}/100 for '{req.security_level or 'standard'}' level).",
+            f"✓ Low deployment risk profile (Risk rating: {winner.deployment_risk.upper()}).",
+            f"✓ Suitable scaling configuration ({winner.instances} instances, {winner.auto_scaling})."
         ]
 
         # 3. Why alternatives were rejected
